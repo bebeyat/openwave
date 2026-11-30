@@ -127,6 +127,16 @@ pub async fn search(kind: SearchKind, term: &str) -> ApiResult<SearchResults> {
     if term.is_empty() {
         return Ok(SearchResults::default());
     }
+    if let Some(id) = super::import::youtube_video_id(term) {
+        // A pasted video link: its watch list starts with the video itself.
+        let mut tracks = radio(&id).await?;
+        tracks.retain(|t| *t.id == *id);
+        tracks.truncate(1);
+        return Ok(SearchResults {
+            tracks,
+            ..SearchResults::default()
+        });
+    }
     if kind == SearchKind::SoundCloud {
         let v = run(soundcloud::search(term.to_owned())).await??;
         return Ok(SearchResults {
