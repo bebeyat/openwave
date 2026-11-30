@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-11-30
+
+### Added
+
+- Paste a YouTube or YouTube Music link (`watch?v=`, `youtu.be`, Shorts) into search: OpenWave
+  finds that song and plays it right away.
+
 ## [0.2.5] - 2026-11-25
 
 ### Added
