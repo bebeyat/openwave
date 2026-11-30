@@ -77,6 +77,34 @@ fn host_of(url: &reqwest::Url) -> String {
         .to_ascii_lowercase()
 }
 
+/// The video id of a YouTube / YouTube Music video link (`watch?v=`, `youtu.be/`, `/shorts/`).
+pub fn youtube_video_id(input: &str) -> Option<String> {
+    let input = input.trim();
+    if input.contains(char::is_whitespace) {
+        return None;
+    }
+    let url = parse_url(input)?;
+    let host = host_of(&url);
+    let mut segments = url.path_segments()?;
+    let id = match host.as_str() {
+        "youtu.be" => segments.next()?.to_owned(),
+        "youtube.com" | "music.youtube.com" | "m.youtube.com" => match segments.next()? {
+            "watch" => url
+                .query_pairs()
+                .find(|(k, _)| k == "v")
+                .map(|(_, v)| v.into_owned())?,
+            "shorts" | "live" | "embed" => segments.next()?.to_owned(),
+            _ => return None,
+        },
+        _ => return None,
+    };
+    (id.len() == 11
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-'))
+    .then_some(id)
+}
+
 /// Recognise a Spotify or YouTube playlist link (or `spotify:playlist:<id>` URI), or an Apple
 /// Music album or playlist.
 pub fn parse_source(input: &str) -> Option<Source> {

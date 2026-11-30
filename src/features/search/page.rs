@@ -9,10 +9,12 @@ use dioxus::prelude::*;
 use super::idle::IdleView;
 use super::logic::{normalize_query, Phase, RequestGuard, Tab, DEBOUNCE_MS, REMEMBER_AFTER_MS};
 use super::results::{SearchResultsView, SearchStatus};
+use crate::backend::import::youtube_video_id;
 use crate::backend::{api, Coded};
 use crate::features::shell::pages::Page;
 use crate::features::tracks::state::remember_search;
 use crate::i18n::t;
+use crate::player::controller;
 use crate::ui::{TabItem, TabPanel, Tabs};
 
 const GROUP: &str = "search";
@@ -20,6 +22,7 @@ const GROUP: &str = "search";
 /// Runs the debounced, cancellable search; returns the phase the page should show.
 fn use_search(q: String, tab: Tab, nonce: u64) -> Signal<Phase> {
     let term = normalize_query(&q);
+    let link = youtube_video_id(&term).is_some();
     let mut phase = use_signal(|| {
         if term.is_empty() {
             Phase::Idle
@@ -29,7 +32,7 @@ fn use_search(q: String, tab: Tab, nonce: u64) -> Signal<Phase> {
     });
     let guard = use_hook(RequestGuard::default);
     let mut task = use_signal(|| None::<Task>);
-    use_effect(use_reactive!(|term, tab, nonce| {
+    use_effect(use_reactive!(|term, tab, nonce, link| {
         let _ = nonce;
         let ticket = guard.advance();
         if let Some(old) = task.write().take() {
@@ -53,8 +56,11 @@ fn use_search(q: String, tab: Tab, nonce: u64) -> Signal<Phase> {
             match result {
                 Ok(r) => {
                     let found = tab.count(&r) > 0;
+                    if link && found {
+                        controller::play_now(&r.tracks, 0);
+                    }
                     phase.set(Phase::Done(Arc::new(r)));
-                    if found {
+                    if found && !link {
                         tokio::time::sleep(Duration::from_millis(REMEMBER_AFTER_MS)).await;
                         if guard.is_current(ticket) {
                             remember_search(&term);
@@ -71,7 +77,10 @@ fn use_search(q: String, tab: Tab, nonce: u64) -> Signal<Phase> {
 
 #[component]
 pub fn Search(q: String) -> Element {
-    let mut tab = use_signal(Tab::default);
+    let mut picked = use_signal(Tab::default);
+    // A pasted video link finds one song, so it always shows the Songs tab.
+    let link = youtube_video_id(&normalize_query(&q)).is_some();
+    let tab = move || if link { Tab::Songs } else { picked() };
     let mut nonce = use_signal(|| 0u64);
     let phase = use_search(q.clone(), tab(), nonce());
     let idle = normalize_query(&q).is_empty();
@@ -92,7 +101,7 @@ pub fn Search(q: String) -> Element {
                     group: GROUP,
                     aria_label: t("search.title"),
                     class: "ow-seg mb-6",
-                    on_change: move |v: String| tab.set(Tab::parse(&v)),
+                    on_change: move |v: String| picked.set(Tab::parse(&v)),
                 }
                 TabPanel { value: tab().value(), group: GROUP, focusable: false,
                     SearchResultsView {
