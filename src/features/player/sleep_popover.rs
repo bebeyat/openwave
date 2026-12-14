@@ -10,17 +10,17 @@ use crate::player::sleep::{
     self, countdown_text, parse_minutes, step_minutes, Sleep, MINUTES_DEFAULT, MINUTES_LEFT,
     MINUTES_MAX, MINUTES_MIN, SLEEP,
 };
-use crate::ui::{Button, ButtonVariant, IconButton, IconButtonSize, TooltipAlign};
+use crate::ui::{Button, ButtonVariant, IconButton, IconButtonSize};
 
 const POPOVER_ID: &str = "ow-sleep-pop";
-const RETURN_FOCUS_JS: &str = "setTimeout(function(){var a=document.activeElement;if(!a||a===document.body){var e=document.getElementById('ow-sleep-btn');if(e)e.focus();}},60);";
+const RETURN_FOCUS_JS: &str = "setTimeout(function(){var a=document.activeElement;if(!a||a===document.body){var e=document.getElementById('ow-player-more');if(e)e.focus();}},60);";
 
 fn close() {
     *SLEEP_OPEN.write() = false;
 }
 
 /// "Sleep timer", "Sleep timer (12 min)", "Sleep timer (end of song)".
-fn label() -> String {
+pub(super) fn label() -> String {
     let base = t("sleep.title");
     match (*SLEEP.read(), *MINUTES_LEFT.read()) {
         (Some(Sleep::EndOfTrack), _) => format!("{base} ({})", t("sleep.end_of_track")),
@@ -29,28 +29,6 @@ fn label() -> String {
             t("sleep.minutes").replace("{n}", &m.to_string())
         ),
         _ => base,
-    }
-}
-
-#[component]
-pub fn SleepButton() -> Element {
-    let open = *SLEEP_OPEN.read();
-    rsx! {
-        IconButton {
-            id: "ow-sleep-btn",
-            icon: "moon",
-            label: label(),
-            size: IconButtonSize::Sm,
-            pressed: Some(open),
-            expanded: open,
-            haspopup: "dialog",
-            indicator: SLEEP.read().is_some(),
-            tooltip_align: TooltipAlign::End,
-            onclick: move |_| {
-                let next = !*SLEEP_OPEN.peek();
-                *SLEEP_OPEN.write() = next;
-            },
-        }
     }
 }
 

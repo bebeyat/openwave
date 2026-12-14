@@ -139,6 +139,9 @@ fn MenuPanel(
 /// A trigger button that opens a menu below it.
 #[component]
 pub fn DropdownMenu(
+    #[props(into, default)] trigger_id: Option<String>,
+    #[props(default)] tooltip_align: super::tooltip::TooltipAlign,
+    #[props(default)] indicator: bool,
     /// Visible label. When absent the trigger is an icon button and `aria_label` is required.
     #[props(into, default)]
     label: Option<String>,
@@ -196,6 +199,9 @@ pub fn DropdownMenu(
                 }
             } else {
                 IconButton {
+                    id: trigger_id,
+                    tooltip_align,
+                    indicator,
                     icon: trigger_icon,
                     label: name.clone(),
                     expanded: open(),
