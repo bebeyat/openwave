@@ -17,6 +17,6 @@
     "tailwindcss": "^4.3.5"
   },
   "dependencies": {
-    "@fontsource-variable/plus-jakarta-sans": "^5.3.0"
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1"
   }
 }
