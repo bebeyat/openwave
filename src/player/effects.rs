@@ -30,7 +30,9 @@ pub const SCRIPTS: &str = concat!(
     "\n",
     include_str!("../../assets/fx_curves.js"),
     "\n",
-    include_str!("../../assets/fx.js")
+    include_str!("../../assets/fx.js"),
+    "\n",
+    include_str!("../../assets/phone-output.js")
 );
 
 pub const SPEED_MIN: f64 = 0.5;
@@ -81,6 +83,19 @@ pub struct Fx {
 
 /// Centre frequencies of the equalizer bands (the first is a low shelf, the last a high shelf).
 pub const EQ_FREQS: [u32; EQ_BANDS] = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+
+/// Built-in curves: (id, i18n key, gains).
+pub const EQ_BUILTIN: [(&str, &str, [i8; EQ_BANDS]); 5] = [
+    ("flat", "fx.eq.flat", [0; EQ_BANDS]),
+    ("bass", "fx.eq.bass", [6, 5, 4, 2, 0, 0, 0, 0, 0, 0]),
+    ("vocal", "fx.eq.vocal", [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1]),
+    (
+        "electronic",
+        "fx.eq.electronic",
+        [5, 4, 1, 0, -2, 1, 0, 2, 4, 5],
+    ),
+    ("rock", "fx.eq.rock", [4, 3, 2, 0, -1, -1, 1, 2, 3, 4]),
+];
 
 impl Default for Fx {
     fn default() -> Self {

@@ -1,11 +1,11 @@
-//! The sticky 80px player bar.
+//! The sticky 88px player bar.
 
 use dioxus::prelude::*;
 
 use super::controls::{SeekRow, Transport, VolumeControl};
 use super::effects_popover::FxButton;
 use super::shortcuts_popover::ShortcutsPopover;
-use super::sleep_popover::{SleepButton, SleepPopover};
+use super::sleep_popover::{self, SleepPopover};
 use super::state::{
     is_current_liked, toggle_drawer, toggle_fullscreen, toggle_like_current, DrawerTab, DRAWER,
     LYRICS_BUTTON_ID, QUEUE_BUTTON_ID, SHORTCUTS_OPEN,
@@ -14,7 +14,10 @@ use crate::i18n::t;
 use crate::model::Track;
 use crate::player::controller::{self as ctl, Status};
 use crate::routes::Route;
-use crate::ui::{CoverThumb, Icon, IconButton, IconButtonSize, Tooltip, TooltipAlign};
+use crate::ui::{
+    CoverThumb, DropdownMenu, IconButton, IconButtonSize, MenuAlign, MenuItem, MenuSeparator,
+    Tooltip, TooltipAlign,
+};
 
 #[component]
 pub fn PlayerBar() -> Element {
@@ -26,7 +29,7 @@ pub fn PlayerBar() -> Element {
             "data-slot": "player-bar",
             match track {
                 Some(track) => rsx! {
-                    div { class: "grid w-full grid-cols-[minmax(0,1.3fr)_minmax(240px,1fr)_auto] min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(240px,1.5fr)_auto] items-center gap-3",
+                    div { class: "grid w-full grid-cols-[minmax(0,1fr)_clamp(260px,calc(50%_-_232px),560px)_minmax(max-content,1fr)] items-center gap-3",
                         TrackInfo { track }
                         // 40px transport + 6px gap + seek row trimmed to 16px (its 28px hit area
                         // overflows into the margins) = 62px, so the space above the play button
@@ -43,6 +46,7 @@ pub fn PlayerBar() -> Element {
                         p { class: "text-sm text-muted", {t("player.placeholder")} }
                         div { class: "flex items-center gap-1",
                             // A guest joins before anything plays.
+                            crate::features::remote::RemoteButton {}
                             crate::features::listen::ListenButton {}
                             ShortcutsButton {}
                         }
@@ -141,59 +145,6 @@ fn TrackInfo(track: Track) -> Element {
 }
 
 #[component]
-fn ToggleChip(
-    id: String,
-    icon: String,
-    label: String,
-    shortcut: String,
-    pressed: bool,
-    onclick: EventHandler<()>,
-) -> Element {
-    let tone = if pressed {
-        "bg-hover text-accent-text"
-    } else {
-        "text-fg hover:bg-hover"
-    };
-    rsx! {
-        Tooltip { label: label.clone(), shortcut: shortcut.clone(),
-            button {
-                id,
-                r#type: "button",
-                class: "relative inline-flex h-9 flex-none items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors duration-(--ow-dur-hover) active:bg-press {tone}",
-                "aria-pressed": "{pressed}",
-                "aria-keyshortcuts": "{shortcut}",
-                onclick: move |_| onclick.call(()),
-                Icon { name: icon, size: 18 }
-                "{label}"
-                if pressed {
-                    // Second cue besides the accent color: a dot under the label.
-                    span {
-                        class: "absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-accent-text",
-                        "aria-hidden": "true",
-                    }
-                }
-            }
-        }
-    }
-}
-
-#[component]
-fn MiniButton() -> Element {
-    let window = dioxus::desktop::use_window();
-    rsx! {
-        IconButton {
-            id: "ow-mini-btn",
-            icon: "picture-in-picture-2",
-            label: t("player.mini"),
-            shortcut: "P",
-            size: IconButtonSize::Sm,
-            tooltip_align: TooltipAlign::End,
-            onclick: move |_| crate::features::shell::window::toggle_mini(&window),
-        }
-    }
-}
-
-#[component]
 fn ShortcutsButton() -> Element {
     rsx! {
         IconButton {
@@ -213,60 +164,101 @@ fn ShortcutsButton() -> Element {
 }
 
 #[component]
+fn PlayerMenu() -> Element {
+    let window = dioxus::desktop::use_window();
+    let c = crate::features::settings::boot::CUSTOM.read().clone();
+    let listening = crate::features::listen::SESSION.read().is_some();
+    let timed = c.bar_sleep && crate::player::sleep::SLEEP.read().is_some();
+    rsx! {
+        DropdownMenu {
+            trigger_id: "ow-player-more",
+            tooltip_align: TooltipAlign::End,
+            aria_label: t("common.more"),
+            align: MenuAlign::End,
+            indicator: listening || timed,
+            MenuItem {
+                icon: "users",
+                label: t("listen.title"),
+                onselect: move |_| *crate::features::listen::DIALOG_OPEN.write() = true,
+            }
+            if c.bar_sleep {
+                MenuItem {
+                    icon: "moon",
+                    label: sleep_popover::label(),
+                    onselect: move |_| *super::state::SLEEP_OPEN.write() = true,
+                }
+            }
+            if c.bar_mini {
+                MenuItem {
+                    icon: "picture-in-picture-2",
+                    label: t("player.mini"),
+                    shortcut: "P",
+                    onselect: move |_| crate::features::shell::window::toggle_mini(&window),
+                }
+            }
+            if c.bar_help {
+                MenuSeparator {}
+                MenuItem {
+                    icon: "circle-help",
+                    label: t("player.shortcuts"),
+                    onselect: move |_| *SHORTCUTS_OPEN.write() = true,
+                }
+            }
+        }
+    }
+}
+
+#[component]
 fn RightControls() -> Element {
     let drawer = *DRAWER.read();
     let c = crate::features::settings::boot::CUSTOM.read().clone();
     rsx! {
         div { class: "flex items-center justify-end gap-1",
             if c.bar_lyrics {
-            ToggleChip {
-                id: LYRICS_BUTTON_ID,
-                icon: "mic-vocal",
-                label: t("player.lyrics"),
-                shortcut: "L",
-                pressed: drawer == Some(DrawerTab::Lyrics),
-                onclick: move |_| toggle_drawer(DrawerTab::Lyrics),
-            }
+                IconButton {
+                    id: LYRICS_BUTTON_ID,
+                    icon: "mic-vocal",
+                    label: t("player.lyrics"),
+                    shortcut: "L",
+                    size: IconButtonSize::Sm,
+                    pressed: Some(drawer == Some(DrawerTab::Lyrics)),
+                    indicator: drawer == Some(DrawerTab::Lyrics),
+                    onclick: move |_| toggle_drawer(DrawerTab::Lyrics),
+                }
             }
             if c.bar_queue {
-            ToggleChip {
-                id: QUEUE_BUTTON_ID,
-                icon: "list-music",
-                label: t("player.queue"),
-                shortcut: "Q",
-                pressed: drawer == Some(DrawerTab::Queue),
-                onclick: move |_| toggle_drawer(DrawerTab::Queue),
-            }
+                IconButton {
+                    id: QUEUE_BUTTON_ID,
+                    icon: "list-music",
+                    label: t("player.queue"),
+                    shortcut: "Q",
+                    size: IconButtonSize::Sm,
+                    pressed: Some(drawer == Some(DrawerTab::Queue)),
+                    indicator: drawer == Some(DrawerTab::Queue),
+                    onclick: move |_| toggle_drawer(DrawerTab::Queue),
+                }
             }
             if c.bar_effects {
                 FxButton { tooltip_align: TooltipAlign::End }
             }
             if c.bar_volume {
-                VolumeControl { slider_class: "w-16 min-[1100px]:w-24" }
+                div { class: "mr-2",
+                    VolumeControl { slider_class: "w-16 min-[1100px]:w-24" }
+                }
             }
-            // The cover opens fullscreen too, so this button can give way on narrow windows.
+            crate::features::remote::RemoteButton {}
             if c.bar_fullscreen {
-            div { class: "hidden min-[1100px]:block",
                 IconButton {
                     id: "ow-fullscreen-btn",
                     icon: "maximize-2",
                     label: t("player.fullscreen"),
                     shortcut: "F",
                     size: IconButtonSize::Sm,
+                    tooltip_align: TooltipAlign::End,
                     onclick: move |_| toggle_fullscreen(),
                 }
             }
-            }
-            if c.bar_sleep {
-                SleepButton {}
-            }
-            crate::features::listen::ListenButton {}
-            if c.bar_mini {
-                MiniButton {}
-            }
-            if c.bar_help {
-                ShortcutsButton {}
-            }
+            PlayerMenu {}
         }
     }
 }

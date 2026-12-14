@@ -81,6 +81,8 @@ window.ow = (function () {
       var t = traps[id]; if (!t) return;
       t.el.removeEventListener('keydown', t.onKey);
       delete traps[id];
+      // A selection may have moved focus into a new dialog during the exit animation.
+      if (document.activeElement !== document.body && !t.el.contains(document.activeElement)) return;
       if (t.prev && document.contains(t.prev) && t.prev !== document.body) t.prev.focus();
     },
     focusSearch: function () {

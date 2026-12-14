@@ -15,6 +15,7 @@ tools/node_modules/
 /design-backup/
 /tools/ui-test/
 /.local-backups/
+/.wrangler/
 
 # Private development checks and planning notes (kept locally, not published)
 /tests/

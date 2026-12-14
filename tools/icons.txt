@@ -91,3 +91,4 @@ chart-column
 command
 arrow-up-down
 code
+smartphone

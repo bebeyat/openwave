@@ -12,6 +12,8 @@ This is the complete list of outbound network destinations, checked against the 
 
 | Destination | When | What is sent | Why |
 |---|---|---|---|
+| `stun.cloudflare.com` (UDP 3478) | Only when selecting phone audio in internet mode | Network addressing information for direct WebRTC connectivity | Find a peer-to-peer route |
+| `openwave-remote.vionic2.workers.dev` | Only when you create an internet remote QR code or open it on a phone | Encrypted commands, playback and effects state, song and queue metadata, current artwork and, for phone audio, WebRTC connection descriptions. Cloudflare can see connection metadata including IP addresses, language, random room identifiers, timing and message sizes | Phone control across networks |
 | `music.youtube.com` (YouTube Music InnerTube API, via `ytmapi-rs`, no login) | When you search or open an artist, album, list or radio | The search text or the item id, plus the standard anonymous client context | Catalog: search results, artist/album/playlist pages, similar songs |
 | `music.youtube.com` (YouTube Music home, explore and charts pages, no login) | When Home shows the Discover rows (at most every 6 hours, or when you pick a mood) | The app language and your computer's region setting (for example `tr` and `TR`); never your history or likes | Quick picks, new releases, trending songs, charts and top artists for your country. Turn the rows off under Settings > Customize > Home |
 | `www.youtube.com` (`/youtubei/v1/visitor_id`) | Once when OpenWave starts, and again after about 2 hours | An anonymous client context (no cookies, no account, no song) | Gets an anonymous visitor id that the stream lookup needs; also opens the connection |
@@ -52,6 +54,18 @@ Notes:
   anywhere unless it is a supported link and you continue.
 * Access to YouTube is governed by YouTube's own terms of service. OpenWave is not affiliated with
   YouTube, Google, Spotify or LRCLIB.
+
+## Phone remote
+
+Off by default. One phone can pair per session. Scan within two minutes. Closing the dialog keeps the session running. End the session with the phone button or quit OpenWave to revoke access. The browser removes the QR fragment from its address bar and stores keys in session storage for tab refreshes. Keep the code private. Closing the tab may require starting a new session.
+
+**Create QR code** opens an outbound TLS WebSocket to the OpenWave Remote Worker. The phone loads the controller over HTTPS and connects to the same room over WSS. No inbound port, separate phone app or account is required. Each session uses a new random AES-256-GCM key shared via the QR fragment. The room identifier is its SHA-256 digest. The desktop checks a one-time invitation, then a session token and increasing message numbers. The Worker forwards encrypted frames without persisting them. Like any web client, the phone trusts the site serving its JavaScript. The free relay has usage limits and may be unavailable.
+
+**Local network only** opens a separate HTTP listener on a random port of a selected private IPv4 address. It requires a reachable computer on the same subnet and a firewall allowing the connection. Use it only on trusted networks. HTTP is unencrypted. This mode uses no relay and checks the paired IP, request origin, host and session key.
+
+In either mode the phone receives current track details, artwork, timing, volume, playback state and the next 50 titles and artists. Opening lyrics on the phone requests the current song’s lyrics and any active translation from the desktop. Local LRC files work offline. Online lookups require the desktop lyrics opt-in. The desktop reads local artwork or fetches the current cover from the existing image hosts. The phone cannot request arbitrary files or URLs. The paired phone can change the same sound effects as the desktop, including settings remembered across launches.
+
+**Devices** starts on Computer. Choosing This phone starts a direct WebRTC audio connection between the paired devices. The desktop decodes and processes the current playback, including effects. Only OpenWave’s output is sent, without microphone or system capture. The desktop speakers are muted after the phone is ready and restored on handback or disconnection. The phone and computer learn each other’s network addresses. Internet mode uses Cloudflare STUN for address discovery. There is no TURN audio relay. If the network prevents a direct path the remote controls still work. Keep the computer running and the phone page open.
 
 ## The local audio proxy
 

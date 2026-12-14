@@ -1,6 +1,6 @@
 [package]
 name = "openwave"
-version = "0.2.6"
+version = "0.2.7"
 edition = "2021"
 rust-version = "1.95"
 description = "A simple, private, local-first desktop music player"
@@ -49,6 +49,9 @@ getrandom = "0.4"
 
 # Media keys + system media controls (SMTC, MPRIS, Now Playing). MIT licensed.
 souvlaki = "0.9"
+qrcode = { version = "0.14", default-features = false }
+if-addrs = "0.14"
+ring = "0.17"
 
 [profile.dev]
 debug = 0

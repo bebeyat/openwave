@@ -18,6 +18,7 @@ pub mod media;
 pub mod palette;
 mod palette_net;
 mod proxy;
+pub mod remote;
 pub mod share;
 pub mod soundcloud;
 pub mod spotify_account;

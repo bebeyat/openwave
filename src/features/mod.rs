@@ -10,6 +10,7 @@ pub mod library;
 pub mod listen;
 pub mod onboarding;
 pub mod player;
+pub mod remote;
 pub mod search;
 pub mod settings;
 pub mod share;

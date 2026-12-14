@@ -8,7 +8,7 @@ use crate::i18n::t;
 use crate::ui::{IconButton, IconButtonSize, Kbd};
 
 const POPOVER_ID: &str = "ow-shortcuts-pop";
-const RETURN_FOCUS_JS: &str = "setTimeout(function(){var a=document.activeElement;if(!a||a===document.body){var e=document.getElementById('ow-shortcuts-btn');if(e)e.focus();}},60);";
+const RETURN_FOCUS_JS: &str = "setTimeout(function(){var a=document.activeElement;if(!a||a===document.body){var e=document.getElementById('ow-shortcuts-btn')||document.getElementById('ow-player-more');if(e)e.focus();}},60);";
 
 #[component]
 pub fn ShortcutsPopover() -> Element {

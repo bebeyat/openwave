@@ -68,7 +68,7 @@
         ctx: ctx, src: src,
         bass: ctx.createBiquadFilter(), pre: ctx.createGain(),
         dry: ctx.createGain(), conv: ctx.createConvolver(), wet: ctx.createGain(),
-        master: ctx.createGain(), analyser: ctx.createAnalyser(), stretch: null,
+        master: ctx.createGain(), speaker: ctx.createGain(), analyser: ctx.createAnalyser(), stretch: null,
         eq: C.EQ_FREQS.map(function () { return ctx.createBiquadFilter(); }),
         drive: ctx.createWaveShaper(), makeup: ctx.createGain(),
         level: ctx.createGain(), meter: ctx.createAnalyser()
@@ -79,6 +79,11 @@
       n.meter.fftSize = 2048;
       n.analyser.fftSize = 2048;
       n.conv.normalize = true;
+      // The output bus also feeds the paired phone. Rebuild only its inputs
+      // when an effect changes, keeping every output connected for the session.
+      n.master.connect(n.speaker);
+      n.master.connect(n.analyser);
+      n.speaker.connect(ctx.destination);
       g = n;
       ctx.addEventListener('statechange', function () { if (ctx.state === 'suspended' && !a.paused) ctx.resume().catch(function () {}); });
       resolve(n);
@@ -114,7 +119,7 @@
     var shape = (colour || stretchOn ? 'fx' : 'straight') + (stretchOn ? '+st' : '') + (reverbOn ? '+rv' : '') + (driveOn ? '+dr' : '');
     if (shape !== n.shape) {                   /* rewire only when the topology changes (no clicks while dragging) */
       n.shape = shape;
-      [n.src, n.bass, n.pre, n.dry, n.conv, n.wet, n.master, n.drive, n.makeup, n.level].concat(n.eq)
+      [n.src, n.bass, n.pre, n.dry, n.conv, n.wet, n.drive, n.makeup, n.level].concat(n.eq)
         .forEach(function (x) { try { x.disconnect(); } catch (e) { /* not connected */ } });
       if (n.stretch) { try { n.stretch.disconnect(); } catch (e) { /* not connected */ } }
       if (shape === 'straight') {              /* nothing to do: straight through */
@@ -130,8 +135,6 @@
         if (reverbOn) { n.pre.connect(n.conv); n.conv.connect(n.wet); n.wet.connect(n.level); }
         n.level.connect(n.master);
       }
-      n.master.connect(n.ctx.destination);
-      n.master.connect(n.analyser);
       n.dry.gain.value = n.wet.gain.value = 0; n.bass.gain.value = 0;   /* parameters of unplugged nodes are frozen; restart clean */
       n.eq.forEach(function (f) { f.gain.value = 0; });
     }
@@ -272,6 +275,13 @@
 
   window.owFx = {
     apply: apply, probe: probe, viz: viz,
+    outputBus: async function () {
+      if (failed) throw new Error('Web Audio unavailable');
+      var n = await build();
+      if (!n.shape) wire(n, want, false);
+      if (!a.paused && n.ctx.state !== 'running') await n.ctx.resume();
+      return n;
+    },
     /* Seconds of delay the pitch shifter adds while it is in the path (diagnostics). */
     latency: function () { return g && g.stretch ? g.stretch.latency() : Promise.resolve(0); },
     dispose: function () {

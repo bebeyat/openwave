@@ -6,6 +6,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-14
+
+### Added
+
+- OpenWave Remote lets you scan a QR code to control desktop playback in your phone's browser.
+  No account or mobile app is required. Use mobile data or Wi-Fi, or choose local network only.
+- View artwork, manage the queue, follow synced lyrics and tap a line to seek. The controller
+  follows your browser language and supports all 15 OpenWave languages.
+- Adjust the equalizer and effects from your phone. Playback stays on the computer by default.
+  Switch to your phone from Devices when a direct WebRTC connection is available.
+
+### Changed
+
+- Simplified the desktop player bar to give track information and playback controls more room.
+- Updated dependencies to address security advisories and replace withdrawn versions.
+
 ## [0.2.6] - 2026-11-30
 
 ### Added

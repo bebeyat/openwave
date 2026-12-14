@@ -5,23 +5,10 @@ use dioxus::prelude::*;
 use super::effects_parts::FxRow;
 use crate::features::settings::boot;
 use crate::i18n::t;
-use crate::player::effects::{self, Fx, EQ_FREQS};
+use crate::player::effects::{self, Fx, EQ_BUILTIN, EQ_FREQS};
 use crate::store::settings::{EqPreset, EQ_BANDS, EQ_MAX_DB, EQ_NAME_MAX, EQ_PRESETS_MAX};
 use crate::store::{self, SettingsChange};
 use crate::ui::{Button, ButtonSize, ButtonVariant, IconButton, IconButtonSize, TextInput};
-
-/// Built-in curves: (id, i18n key, gains).
-pub const EQ_BUILTIN: [(&str, &str, [i8; EQ_BANDS]); 5] = [
-    ("flat", "fx.eq.flat", [0; EQ_BANDS]),
-    ("bass", "fx.eq.bass", [6, 5, 4, 2, 0, 0, 0, 0, 0, 0]),
-    ("vocal", "fx.eq.vocal", [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1]),
-    (
-        "electronic",
-        "fx.eq.electronic",
-        [5, 4, 1, 0, -2, 1, 0, 2, 4, 5],
-    ),
-    ("rock", "fx.eq.rock", [4, 3, 2, 0, -1, -1, 1, 2, 3, 4]),
-];
 
 /// "32", "1k", "16k".
 pub fn band_label(hz: u32) -> String {
